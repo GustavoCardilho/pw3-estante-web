@@ -1,5 +1,8 @@
 <#include "cabecalho.ftlh">
 <h1>Acervo EstanteWeb</h1>
+<#if usuarioLogado??>
+    <p><a href="/livros/novo">Cadastrar livro</a></p>
+</#if>
 <p>
     Ordenar por:
     <a href="/livros/html?ordem=titulo">título</a> |
@@ -15,11 +18,10 @@
     <#list livros as livro>
         <li>
             <a href="/livros/${livro.id?c}">${livro.titulo}</a>, de ${livro.autor} (R$ ${livro.preco?c})
-            <a href="/livros/atualizar/${livro.id?c}">Editar</a>
-            <form method="post" action="/livros/deletar/${livro.id?c}" style="display:inline" onsubmit="return confirm('Excluir este livro?');">
-                <input type="hidden" name="_method" value="delete">
-                <button type="submit">Excluir</button>
-            </form>
+            <#if usuarioLogado??>
+                <a href="/livros/${livro.id?c}/editar">Editar</a>
+                <a href="/livros/${livro.id?c}/excluir">Excluir</a>
+            </#if>
         </li>
     </#list>
     </ul>

@@ -3,8 +3,7 @@
 <#if erro??>
     <p>${erro}</p>
 </#if>
-<form method="post" action="/livros/atualizar/${id?c}">
-    <input type="hidden" name="_method" value="put">
+<form method="post" action="/livros/${id?c}">
     <label>Título: <input type="text" name="titulo" value="${titulo!}"></label><br>
     <label>Autor: <input type="text" name="autor" value="${autor!}"></label><br>
     <label>Ano: <input type="text" name="ano" value="${(ano?c)!}"></label><br>
@@ -12,9 +11,5 @@
     <button type="submit">Atualizar</button>
 </form>
 
-<form method="post" action="/livros/deletar/${id?c}" onsubmit="return confirm('Excluir este livro?');">
-    <input type="hidden" name="_method" value="delete">
-    <button type="submit">Excluir</button>
-</form>
-
+<p><a href="/livros/${id?c}/excluir">Excluir</a></p>
 <p><a href="/livros/html">Voltar para o acervo</a></p>

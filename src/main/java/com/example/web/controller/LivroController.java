@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.web.model.Livro;
+import com.example.web.model.Usuario;
 import com.example.web.repository.LivroRepository;
 
 @Controller
@@ -57,12 +59,7 @@ public class LivroController {
 
     @GetMapping("/livros/{id}")
     public String detalhar(@PathVariable Long id, Model model) {
-        Livro livro = livroRepository.buscarPorId(id);
-
-        if (livro == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-
+        Livro livro = buscarLivro(id);
         model.addAttribute("livro", livro);
         model.addAttribute("mesmoAutor", livroRepository.listarDoMesmoAutor(livro.getAutor(), id));
         return "livro";
@@ -94,34 +91,41 @@ public class LivroController {
     }
 
     @GetMapping("/livros/novo")
-    public String formularioLivro(Model model) {
+    public String formularioLivro(@SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
+        }
         return "livro-novo";
     }
 
-    @GetMapping("/livros/atualizar/{id}")
-    public String formularioLivroAtualizar(@PathVariable(name="id") Long id, Model model) {
-        Livro livro = livroRepository.buscarPorId(id);
-
-        if (livro == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    @GetMapping({"/livros/{id}/editar", "/livros/atualizar/{id}"})
+    public String formularioLivroAtualizar(@PathVariable Long id, Model model,
+            @SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
         }
 
+        Livro livro = buscarLivro(id);
         model.addAttribute("id", livro.getId());
         model.addAttribute("titulo", livro.getTitulo());
         model.addAttribute("autor", livro.getAutor());
         model.addAttribute("ano", livro.getAno());
         model.addAttribute("preco", livro.getPreco());
 
-        return "livro-atualizar";
+        return "livro-editar";
     }
 
-    @PutMapping("/livros/atualizar/{id}")
+    @PostMapping("/livros/{id}")
     public String atualizar(@RequestParam(name = "titulo") String titulo,
                             @RequestParam(name = "autor") String autor,
                             @RequestParam(name = "ano") int ano,
                             @RequestParam(name = "preco") double preco,
                             @PathVariable(name = "id") Long id,
-                            Model model) {
+                            Model model,
+                            @SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
+        }
 
         if (titulo.isBlank() || autor.isBlank() || preco <= 0 || id <= 0) {
             model.addAttribute("erro", "Informe título, autor e um preço maior que zero.");
@@ -130,7 +134,7 @@ public class LivroController {
             model.addAttribute("autor", autor);
             model.addAttribute("ano", ano);
             model.addAttribute("preco", preco);
-            return "livro-atualizar";
+            return "livro-editar";
         }
 
         Livro livro = new Livro();
@@ -144,23 +148,49 @@ public class LivroController {
         return "redirect:/livros/html";
     }
 
-    @DeleteMapping("/livros/deletar/{id}")
-    public String deletar(@PathVariable(name = "id") Long id) {
-        Livro livro = livroRepository.buscarPorId(id);
+    @PutMapping("/livros/atualizar/{id}")
+    public String atualizarViaPut(@RequestParam String titulo, @RequestParam String autor,
+            @RequestParam int ano, @RequestParam double preco, @PathVariable Long id, Model model,
+            @SessionAttribute(required = false) Usuario usuarioLogado) {
+        return atualizar(titulo, autor, ano, preco, id, model, usuarioLogado);
+    }
 
-        if (livro == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    @GetMapping("/livros/{id}/excluir")
+    public String confirmarExclusao(@PathVariable Long id, Model model,
+            @SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
         }
 
+        model.addAttribute("livro", buscarLivro(id));
+        return "livro-excluir";
+    }
+
+    @PostMapping("/livros/{id}/excluir")
+    public String excluir(@PathVariable Long id, @SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
+        }
+
+        buscarLivro(id);
         livroRepository.delete(id);
         return "redirect:/livros/html";
+    }
+
+    @DeleteMapping("/livros/deletar/{id}")
+    public String deletar(@PathVariable Long id, @SessionAttribute(required = false) Usuario usuarioLogado) {
+        return excluir(id, usuarioLogado);
     }
 
     @PostMapping("/livros")
     public String cadastrar(@RequestParam(name = "titulo") String titulo,
                             @RequestParam(name = "autor") String autor,
                             @RequestParam(name = "ano") int ano,
-                            @RequestParam(name = "preco") double preco, Model model) {
+                            @RequestParam(name = "preco") double preco, Model model,
+                            @SessionAttribute(required = false) Usuario usuarioLogado) {
+        if (usuarioLogado == null) {
+            return "redirect:/login";
+        }
 
         if (titulo.isBlank() || autor.isBlank() || preco <= 0) {
             model.addAttribute("erro", "Informe título, autor e um preço maior que zero.");
@@ -191,5 +221,13 @@ public class LivroController {
     @ResponseBody
     public ResponseEntity<String> quemAcessa(@RequestHeader("User-Agent") String header) {
         return ResponseEntity.ok("Acesso vindo de: " + header);
+    }
+
+    private Livro buscarLivro(Long id) {
+        Livro livro = livroRepository.buscarPorId(id);
+        if (livro == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return livro;
     }
 }
