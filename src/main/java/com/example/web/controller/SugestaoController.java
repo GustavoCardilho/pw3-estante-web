@@ -41,8 +41,12 @@ public class SugestaoController {
     }
 
     @GetMapping("/sugestoes")
-    public String listarSugestoes(@RequestParam(required = false) Boolean enviada, Model model) {
-        model.addAttribute("sugestoes", sugestaoRepository.listarTodas());
+    public String listarSugestoes(@RequestParam(required = false) Boolean enviada,
+            @RequestParam(required = false) String nomeCliente, @RequestParam(required = false) String livroSugerido,
+            Model model) {
+        model.addAttribute("sugestoes", sugestaoRepository.buscar(nomeCliente, livroSugerido));
+        model.addAttribute("nomeCliente", nomeCliente);
+        model.addAttribute("livroSugerido", livroSugerido);
         model.addAttribute("enviada", enviada);
         return "sugestoes";
     }

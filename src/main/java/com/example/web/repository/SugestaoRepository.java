@@ -22,10 +22,28 @@ public class SugestaoRepository {
     }
 
     public List<Sugestao> listarTodas() {
-        String sql = "SELECT * FROM sugestao";
-        List<Sugestao> resultado = new ArrayList<>();
+        return buscar(null, null);
+    }
 
-        for (Map<String, Object> linha : jdbcTemplate.queryForList(sql)) {
+    public List<Sugestao> buscar(String nomeCliente, String livroSugerido) {
+        String sql = "SELECT * FROM sugestao";
+        List<String> condicoes = new ArrayList<>();
+        List<Object> parametros = new ArrayList<>();
+
+        if (nomeCliente != null && !nomeCliente.isBlank()) {
+            condicoes.add("nome_cliente LIKE ? ESCAPE '!'");
+            parametros.add(padraoLiteral(nomeCliente));
+        }
+        if (livroSugerido != null && !livroSugerido.isBlank()) {
+            condicoes.add("livro_sugerido LIKE ? ESCAPE '!'");
+            parametros.add(padraoLiteral(livroSugerido));
+        }
+        if (!condicoes.isEmpty()) {
+            sql += " WHERE " + String.join(" AND ", condicoes);
+        }
+
+        List<Sugestao> resultado = new ArrayList<>();
+        for (Map<String, Object> linha : jdbcTemplate.queryForList(sql, parametros.toArray())) {
             resultado.add(Sugestao.deMap(linha));
         }
 
@@ -35,5 +53,9 @@ public class SugestaoRepository {
     public int contarSugestoes() {
         String sql = "SELECT COUNT(*) FROM sugestao";
         return jdbcTemplate.queryForObject(sql, Integer.class);
+    }
+
+    private String padraoLiteral(String termo) {
+        return "%" + termo.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 }

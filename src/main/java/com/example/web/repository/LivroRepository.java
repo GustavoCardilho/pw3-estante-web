@@ -17,19 +17,16 @@ public class LivroRepository {
     private JdbcTemplate jdbcTemplate;
 
     public List<Livro> listarTodos() {
-        String sql = "SELECT * FROM livro";
-        List<Livro> resultado = new ArrayList<>();
-
-        for (Map<String, Object> linha : jdbcTemplate.queryForList(sql)) {
-            resultado.add(Livro.deMap(linha));
-        }
-
-        return resultado;
+        return buscar(null, null);
     }
 
     public int contarLivros() {
         String sql = "SELECT COUNT(*) FROM livro";
         return jdbcTemplate.queryForObject(sql, Integer.class);
+    }
+
+    public List<Livro> buscarPorTitulo(String termo) {
+        return buscar(termo, null);
     }
 
     public List<Livro> listarAtePreco(double precoMaximo) {
@@ -65,16 +62,35 @@ public class LivroRepository {
     }
 
     public List<Livro> listarOrdenadoPor(String coluna) {
-        List<String> colunasPermitidas = List.of("titulo", "autor", "ano", "preco");
+        return buscar(null, null, coluna);
+    }
 
-        if (coluna == null || !colunasPermitidas.contains(coluna)) {
-            return listarTodos();
+    public List<Livro> buscar(String termo, String autor) {
+        return buscar(termo, autor, null);
+    }
+
+    public List<Livro> buscar(String termo, String autor, String ordem) {
+        String sql = "SELECT * FROM livro";
+        List<String> condicoes = new ArrayList<>();
+        List<Object> parametros = new ArrayList<>();
+
+        if (termo != null && !termo.isBlank()) {
+            condicoes.add("titulo LIKE ?");
+            parametros.add("%" + termo + "%");
+        }
+        if (autor != null && !autor.isBlank()) {
+            condicoes.add("autor LIKE ?");
+            parametros.add("%" + autor + "%");
+        }
+        if (!condicoes.isEmpty()) {
+            sql += " WHERE " + String.join(" AND ", condicoes);
+        }
+        if (ordem != null && List.of("titulo", "autor", "ano", "preco").contains(ordem)) {
+            sql += " ORDER BY " + ordem;
         }
 
-        String sql = "SELECT * FROM livro ORDER BY " + coluna;
         List<Livro> resultado = new ArrayList<>();
-
-        for (Map<String, Object> linha : jdbcTemplate.queryForList(sql)) {
+        for (Map<String, Object> linha : jdbcTemplate.queryForList(sql, parametros.toArray())) {
             resultado.add(Livro.deMap(linha));
         }
 
